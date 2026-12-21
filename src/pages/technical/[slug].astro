@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content'
+import PiecePage from '../../layouts/PiecePage.astro'
+
+export async function getStaticPaths() {
+  const pieces = await getCollection('technical')
+  return pieces.map((piece) => ({ params: { slug: piece.data.slug }, props: { piece } }))
+}
+const { piece } = Astro.props
+---
+<PiecePage piece={piece} />

@@ -1,0 +1,11 @@
+# Books and films you've finished but not written about. They show as spines with no page.
+# Anything in src/content/reading joins the shelf by itself. For example:
+#
+# - id: arrival
+#   kind: film
+#   title: Arrival
+#   by: Denis Villeneuve
+#   year: 2016
+#   finished: 2026-05-02
+#   rating: 5
+[]

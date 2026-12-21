@@ -1,0 +1,32 @@
+@import 'katex/dist/katex.min.css';
+
+@tailwind components;
+@tailwind utilities;
+
+/* The parts of Tailwind's reset that the figures were written against. */
+.figure :where(*, ::before, ::after) {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e5e7eb;
+}
+.figure :where(h1, h2, h3, h4, h5, h6, p, table) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.figure :where(button, input) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+.figure :where(button) {
+  background: transparent;
+}
+.figure :where(svg) {
+  display: block;
+}
+.figure :where(table) {
+  border-collapse: collapse;
+}

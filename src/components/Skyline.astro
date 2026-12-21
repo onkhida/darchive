@@ -1,0 +1,138 @@
+---
+import { titleWeight } from '../lib/pieces'
+
+export interface Building {
+  title: string
+  url: string
+  year: number
+  words: number
+  status: keyof typeof titleWeight
+  birthday: boolean
+  summary: string
+}
+interface Props { buildings: Building[] }
+const { buildings } = Astro.props
+
+// Past this many the city is too dense to label, and the list below carries the titles.
+const dense = buildings.length > 60
+const [ground, tallest] = dense ? [60, 440] : [196, 458]
+const most = Math.max(...buildings.map((b) => b.words))
+const perWord = Math.min(0.125, (tallest - ground) / most)
+const height = (b: Building) => Math.round(ground + b.words * perWord)
+
+const years = [...new Set(buildings.map((b) => b.year))]
+  .sort((a, b) => a - b)
+  .map((year) => ({ year, list: buildings.filter((b) => b.year === year) }))
+// The newest finished piece is selected to begin with.
+const chosen = buildings.findLast((b) => b.status === 'settled') ?? buildings.at(-1)!
+---
+<div class:list={['sky', { dense }]} tabindex="0" role="group" aria-label="Pieces by year" data-sky>
+  <div class="years">
+    {years.map(({ year, list }) => (
+      <div class="year" style={`flex-grow: ${list.length}; min-width: ${dense ? list.length * 5 : list.length * 48 - 4}px`}>
+        <div class="street">
+          {list.map((b) => dense ? (
+            <span class:list={['building', { draft: b.status !== 'settled' }]} style={`height: ${height(b)}px`}>
+              {b.birthday && <span class="window" />}
+            </span>
+          ) : (
+            <button
+              type="button"
+              class:list={['building', { draft: b.status !== 'settled' }]}
+              style={`height: ${height(b)}px`}
+              aria-pressed={b === chosen ? 'true' : 'false'}
+              data-title={b.title}
+              data-summary={b.summary}
+              data-url={b.url}
+              data-weight={titleWeight[b.status]}
+              data-draft={b.status !== 'settled' ? '' : undefined}
+            >
+              {b.birthday && <span class="window" />}
+              <span class="name">{b.title}</span>
+            </button>
+          ))}
+        </div>
+        <p>{dense && list.length < 4 ? `’${String(year).slice(2)}` : year}</p>
+      </div>
+    ))}
+  </div>
+</div>
+
+{!dense && (
+  <div class="chosen" aria-live="polite" data-chosen>
+    <h2 style={`font-weight: ${titleWeight[chosen.status]}`}>{chosen.title}</h2>
+    <p><span>{chosen.summary}</span> <a href={chosen.url}>{chosen.status === 'settled' ? 'Read it' : 'Read the draft'}</a></p>
+  </div>
+)}
+
+<style>
+  .sky { overflow-x: auto; margin-top: 28px; }
+  .years { display: flex; gap: 18px; width: max-content; min-width: 100%; }
+  .year { flex: 1 0 auto; }
+  .year p { margin: 8px 0 0; color: var(--muted); font-size: 16px; }
+  .street { display: flex; align-items: flex-end; gap: 4px; height: 470px; border-bottom: 2px solid var(--ink); }
+  .building {
+    flex: 1 0 44px;
+    min-width: 44px;
+    max-width: 72px;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font: inherit;
+    border: 1.5px solid var(--teal);
+    border-bottom: 0;
+    background: var(--teal);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.18s;
+  }
+  .building:hover { transform: translateY(-5px); }
+  .building:focus-visible { outline-offset: -5px; outline-color: var(--danfo); }
+  .draft { border-style: dashed; background: #fff; color: var(--ink); }
+  .draft:focus-visible { outline-color: var(--teal); }
+  .building[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); border-style: solid; color: #fff; }
+  .window { flex: none; width: 12px; height: 12px; background: var(--danfo); }
+  .name {
+    writing-mode: vertical-rl;
+    text-orientation: sideways;
+    font-family: var(--heading);
+    font-size: 16px;
+    line-height: 1.2;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .draft .name { font-weight: 400; }
+  .dense .years { gap: 14px; }
+  .dense .street { gap: 1px; }
+  .dense .building { flex: 1 0 4px; min-width: 4px; max-width: none; padding: 0; border-width: 0; cursor: default; transform: none; }
+  .dense .draft { border-width: 1px 1px 0; }
+  .dense .window { width: 100%; height: 8px; margin-top: 6px; }
+  .chosen { min-height: 116px; margin-top: 24px; }
+  .chosen h2 { margin: 0 0 4px; font-size: 26px; }
+  .chosen p { margin: 0; max-width: 40em; }
+  @media (prefers-reduced-motion: reduce) { .building { transition: none; } .building:hover { transform: none; } }
+</style>
+
+<script>
+  const sky = document.querySelector<HTMLElement>('[data-sky]')
+  const chosen = document.querySelector<HTMLElement>('[data-chosen]')
+  if (sky) {
+    // On a narrow screen, open on the selected building.
+    const now = sky.querySelector<HTMLElement>('[aria-pressed="true"]')
+    sky.scrollLeft = now ? now.offsetLeft - sky.clientWidth / 2 : sky.scrollWidth
+    if (chosen) sky.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('button')
+      if (!b) return
+      sky.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      const title = chosen.querySelector('h2')!
+      title.textContent = b.dataset.title!
+      title.style.fontWeight = b.dataset.weight!
+      chosen.querySelector('span')!.textContent = b.dataset.summary!
+      const link = chosen.querySelector('a')!
+      link.href = b.dataset.url!
+      link.textContent = 'draft' in b.dataset ? 'Read the draft' : 'Read it'
+    })
+  }
+</script>

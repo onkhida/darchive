@@ -1,0 +1,51 @@
+---
+import { getCollection } from 'astro:content'
+import PieceList from '../../components/PieceList.astro'
+import Base from '../../layouts/Base.astro'
+import { newestFirst, pieceUrl, titleWeight } from '../../lib/pieces'
+
+const pieces = (await getCollection('reading')).sort(newestFirst)
+const shelf = [
+  ...pieces.map((p) => ({
+    title: p.data.title, by: p.data.author, year: p.data.year, kind: p.data.kind,
+    when: p.data.date, url: pieceUrl(p), weight: titleWeight[p.data.status], draft: p.data.status !== 'settled',
+  })),
+  ...(await getCollection('shelf')).map(({ data: s }) => ({
+    title: s.title, by: s.by, year: s.year, kind: s.kind, when: s.finished, url: undefined, weight: 400, draft: false,
+  })),
+].sort((a, b) => a.when.getTime() - b.when.getTime())
+
+// Books stand taller than films, and long titles get the room they need.
+const height = (s: (typeof shelf)[number]) =>
+  Math.min(420, Math.max(s.kind === 'film' ? 200 : 240, 60 + s.title.length * 10.5))
+---
+<Base title="Readings - onkhida" description="Entries on things I consume.">
+  <h1 class="page-title">Readings</h1>
+  <p style="margin: 0; max-width: 34em">Books and films, in the order I finished them. Some of them open what I wrote.</p>
+  <ul class="shelf">
+    {shelf.map((s) => {
+      const Spine = s.url ? 'a' : 'span'
+      return (
+        <li>
+          <Spine href={s.url} class:list={['spine', s.kind, { written: s.url, draft: s.draft }]} style={`height: ${height(s)}px`} title={`${s.by}, ${s.year}`}>
+            <span class="name" style={`font-weight: ${s.weight}`}>{s.title}</span>
+          </Spine>
+        </li>
+      )
+    })}
+  </ul>
+  <div style="margin-top: 28px"><PieceList pieces={pieces} /></div>
+</Base>
+
+<style>
+  .shelf { display: flex; align-items: flex-end; gap: 4px; margin: 28px 0 0; padding: 8px 0 0; min-height: 300px; list-style: none; overflow-x: auto; border-bottom: 2px solid var(--ink); }
+  .spine { display: flex; justify-content: center; width: 52px; padding: 14px 0; border: 1.5px solid var(--teal); border-bottom: 0; color: var(--ink); text-decoration: none; transition: transform 0.18s; }
+  .film { width: 44px; }
+  .written { background: var(--teal); color: #fff; }
+  .written.draft { background: #fff; color: var(--ink); border-style: dashed; }
+  .written:hover { transform: translateY(-5px); }
+  .spine:focus-visible { outline-offset: -5px; outline-color: var(--danfo); }
+  .draft:focus-visible { outline-color: var(--teal); }
+  .name { writing-mode: vertical-rl; text-orientation: sideways; font-family: var(--heading); font-size: 16px; line-height: 1.2; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .spine { transition: none; } .written:hover { transform: none; } }
+</style>

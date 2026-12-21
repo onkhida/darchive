@@ -1,3 +1,8 @@
-# Netlify redirects file
-# Handle client-side routing - serve index.html for all routes that don't match files
-/*    /index.html   200
+# Old section name
+/consumables            /readings/            301
+/consumables/*          /readings/:splat      301
+
+# Long form of commentary URLs, which the old site also answered
+/commentary/:slug       /c/:slug              301
+
+/sitemap.xml            /sitemap-index.xml    301

@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 
 draft-segments/
+# Astro
+.astro/

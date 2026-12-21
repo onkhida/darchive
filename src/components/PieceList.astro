@@ -1,0 +1,14 @@
+---
+import { monthYear, pieceUrl, titleWeight, type Piece } from '../lib/pieces'
+
+interface Props { pieces: Piece[] }
+const { pieces } = Astro.props
+---
+<ul class="piece-list">
+  {pieces.map((p) => (
+    <li>
+      <a href={pieceUrl(p)} style={`font-weight: ${titleWeight[p.data.status]}`}>{p.data.title}</a>
+      <span>{monthYear(p.data.date)}</span>
+    </li>
+  ))}
+</ul>

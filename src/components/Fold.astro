@@ -1,0 +1,5 @@
+---
+interface Props { word: string; open?: boolean }
+const { word, open = false } = Astro.props
+---
+<button type="button" class="fold" aria-expanded={open ? 'true' : 'false'}>{word}</button><span class="in" hidden={!open}>{' '}<slot /></span>

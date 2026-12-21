@@ -5,9 +5,12 @@ type: reading
 status: working
 threads: []
 date: 2026-04-28
+updated: 2026-12-21
 summary: "Notes on Brian Kernighan’s book. Unfinished, and it stops where I stopped."
 author: "Brian Kernighan"
 year: 2019
+changelog:
+  - { date: 2026-12-21, note: "First version" }
 ---
 
 I've already documented [my thoughts surrounding memoirs](http://onkhida.me/readings/lives-of-great-men), but just to re-iterate: it will always be worth reading about humans and their lives, in any capacity. You will get bonus points if their lived experiences occur in a radically different context to yours [^1], but it is rare to find a memoir that syncs so well with your being that the text transforms from any other progressive story with incremental lessons along the way into a living map of how you could potentially model your life. For me, this text feels like that kind of living map.

@@ -8,6 +8,7 @@ const songs = [...root.querySelectorAll<HTMLElement>('.song')]
 const notes = [...root.querySelectorAll<HTMLElement>('.note')]
 const firstNote = (s: HTMLElement) => notes.find((n) => s.contains(n))
 const list = root.querySelector<HTMLElement>('.tracks')!
+const stage = root.querySelector<HTMLElement>('.stage')!
 const pane = root.querySelector<HTMLElement>('[data-pane]')!
 const card = pane.querySelector<HTMLElement>('.card')!
 const steps = card.querySelector<HTMLElement>('.step')
@@ -21,9 +22,9 @@ const marksFor = (n: HTMLElement) =>
 
 /** Lines the pane up with the first line the note covers. */
 function place() {
-  if (!note || phone.matches) return
+  if (!note || phone.matches || stage.classList.contains('across')) return
   const mark = marksFor(note)[0]!
-  const line = mark.closest('.lyric') ?? mark.closest('.moment') ?? mark.closest('.timeline')!
+  const line = mark.closest('.lyric') ?? mark.closest('.moment')!
   const top = Math.max(0, line.getBoundingClientRect().top - pane.getBoundingClientRect().top)
   card.style.top = `${top}px`
   pane.style.minHeight = `${top + card.offsetHeight}px`
@@ -34,6 +35,7 @@ function showNote(next?: HTMLElement) {
   notes.forEach((n) => n.classList.toggle('on', n === note))
   root.querySelectorAll('[data-note]').forEach((b) => b.setAttribute('aria-pressed', 'false'))
   card.hidden = !note
+  stage.classList.toggle('across', !!note && !!marksFor(note)[0]!.closest('.timeline'))
   pane.style.minHeight = ''
   if (!note) return
   marksFor(note).forEach((b) => b.setAttribute('aria-pressed', 'true'))

@@ -93,17 +93,36 @@ export const time = (s: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`
 }
 
-/** Where each timeline marker goes, in pixels. Moments close together are nudged apart so both can be pressed. */
+/**
+ * Where each timeline marker goes, as a percentage of the line. The dots are always in their true place.
+ * When times would overlap, they move to another row: just below the line, just above it, then further out.
+ */
 export function timeline(track: RenderedTrack) {
-  const apart = 38
   const { notes } = track
-  const height = Math.max(340, notes.length * apart + 40)
   // With no length to go by, or a note with no time, space them evenly.
   const even = !track.length || notes.some((n) => n.at === undefined)
-  const marks = notes
-    .map((n, i) => ({ n: n.n, at: n.at, top: even ? ((i + 1) / (notes.length + 1)) * height : (n.at! / track.length!) * height }))
-  const order = even ? marks : marks.toSorted((a, b) => a.top - b.top)
-  order.forEach((m, i) => { m.top = Math.max(m.top, i ? order[i - 1]!.top + apart : 0) })
-  order.toReversed().forEach((m, i, all) => { m.top = Math.min(m.top, i ? all[i - 1]!.top - apart : height) })
-  return { height, marks: marks.map((m) => ({ ...m, top: Math.round(m.top) })) }
+  const marks = notes.map((n, i) => ({
+    n: n.n, at: n.at, left: even ? ((i + 1) / (notes.length + 1)) * 100 : (n.at! / track.length!) * 100,
+  }))
+  const order = marks.toSorted((a, b) => a.left - b.left)
+  /** `apart` is how much of the line one time takes up. */
+  const rows = (apart: number) => {
+    const ends: number[] = []
+    const row = new Map(order.map((m) => {
+      const free = ends.findIndex((end) => m.left - end >= apart)
+      const at = free < 0 ? ends.length : free
+      ends[at] = m.left
+      return [m.n, at]
+    }))
+    return { row, below: Math.ceil(ends.length / 2), above: Math.floor(ends.length / 2) }
+  }
+  const [wide, narrow] = [rows(11), rows(24)]
+  /** Pixels from the line. The first row is below it, the second above, and so on. */
+  const y = (row: number) => (row % 2 ? -1 : 1) * (28 + 44 * Math.floor(row / 2))
+  return {
+    style: `--above: ${wide.above}; --below: ${wide.below}; --above-n: ${narrow.above}; --below-n: ${narrow.below}`,
+    marks: marks.map((m) => ({
+      ...m, style: `left: ${m.left.toFixed(2)}%; --y-wide: ${y(wide.row.get(m.n)!)}px; --y-narrow: ${y(narrow.row.get(m.n)!)}px`,
+    })),
+  }
 }

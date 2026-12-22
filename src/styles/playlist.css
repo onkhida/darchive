@@ -49,15 +49,17 @@ html:not(.js) .song + .song { margin-top: 48px; padding-top: 32px; border-top: 1
 .more::after { content: ''; flex: 1; border-top: 1px dashed var(--rule); }
 .song > .genius { margin-top: 18px; font-size: 16px; }
 
-/* The timeline */
-.timeline { position: relative; margin: 24px 0 20px 54px; }
-.timeline::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--ink); }
-.end { position: absolute; left: -54px; top: -10px; color: var(--muted); font-size: 14px; line-height: 20px; }
-.end.finish { top: auto; bottom: -10px; }
+/* The timeline, laid out like a player: start, line, end. */
+.timeline { --row-h: 44px; display: flex; gap: 14px; align-items: center; margin: 14px 0 20px; padding: calc(var(--above) * var(--row-h)) 0 calc(var(--below) * var(--row-h)); }
+.timeline .line { position: relative; flex: 1; height: 2px; background: var(--ink); }
+.end { flex: none; color: var(--muted); font-size: 14px; line-height: 20px; }
 .mark { display: flex; gap: 12px; align-items: center; min-height: 36px; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.timeline .mark { position: absolute; left: -7px; transform: translateY(-50%); }
 .mark i { flex: none; width: 16px; height: 16px; border: 2px solid var(--teal); background: #fff; }
 .mark b { padding: 0 5px; color: var(--teal); font-weight: 600; }
+/* The button is the time. Its dot sits on the line, wherever the time had to move to. */
+.timeline .mark { --y: var(--y-wide); position: absolute; top: 0; width: 0; height: 0; min-height: 0; justify-content: center; }
+.timeline .mark i { position: absolute; top: 1px; left: 0; transform: translate(-50%, -50%); z-index: 1; }
+.timeline .mark b { position: absolute; top: var(--y); left: 0; transform: translate(-50%, -50%); padding: 6px; line-height: 24px; background: #fff; }
 .mark:hover b { background: #f4f7f6; }
 .mark[aria-pressed='true'] i { background: var(--danfo); }
 .mark[aria-pressed='true'] b { background: #fdeab5; }
@@ -93,6 +95,9 @@ html:not(.js) .song + .song { margin-top: 48px; padding-top: 32px; border-top: 1
 .after p { margin: 28px 0 0; max-width: 36em; }
 
 @media (min-width: 821px) {
+  /* A timeline takes the full width, with its note underneath. */
+  .js .stage.across { display: block; }
+  .stage.across .card { position: static; max-width: 36em; }
   .js .stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 26.6vw, 330px); gap: 0 clamp(24px, 3vw, 36px); }
   .cols { min-height: 420px; }
   .pane { position: relative; }
@@ -119,6 +124,8 @@ html:not(.js) .song + .song { margin-top: 48px; padding-top: 32px; border-top: 1
   /* The full title is the song's heading, so one long name doesn't stretch the whole strip. */
   .tracks .title, .tracks .artist { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .tracks .artist { -webkit-line-clamp: 1; line-clamp: 1; }
+  .timeline { gap: 10px; padding: calc(var(--above-n) * var(--row-h)) 0 calc(var(--below-n) * var(--row-h)); }
+  .timeline .mark { --y: var(--y-narrow); }
   .lyric { padding: 5px 0; line-height: 1.4; }
   .lyric button { line-height: 1.4; }
   .js .note.on { display: block; }

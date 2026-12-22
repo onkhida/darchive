@@ -104,12 +104,14 @@ const description = plainIntro(playlist, 160) || `Playlist, ${month}.`
             ))}
 
             {t.view === 'timeline' && (
-              <div class="timeline" style={`height: ${timeline(t).height}px`}>
-                {t.notes.every((n) => n.at !== 0) && <span class="end">0:00</span>}
-                {t.length && <span class="end finish">{time(t.length)}</span>}
-                {timeline(t).marks.map((m) => (
-                  <button type="button" class="mark" aria-pressed="false" data-note={m.n} style={`top: ${m.top}px`}><i></i><b>{time(m.at!)}</b></button>
-                ))}
+              <div class="timeline" style={timeline(t).style}>
+                <span class="end">0:00</span>
+                <div class="line">
+                  {timeline(t).marks.map((m) => (
+                    <button type="button" class="mark" aria-pressed="false" data-note={m.n} style={m.style}><i></i><b>{time(m.at!)}</b></button>
+                  ))}
+                </div>
+                {t.length && <span class="end">{time(t.length)}</span>}
               </div>
             )}
             {t.view === 'timeline' && t.notes.map((n) => <div class="note" id={`t${t.n}-n${n.n}`}><p class="at">{heading(n.at)}</p><div class="words" set:html={n.html} /></div>)}

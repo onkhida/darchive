@@ -2,10 +2,11 @@
 import { getCollection } from 'astro:content'
 import Fold from '../components/Fold.astro'
 import Base from '../layouts/Base.astro'
+import { allPlaylists, curl, playlistEnd, playlistMonth, playlistName, playlistUrl } from '../lib/playlists'
 import { allPieces, monthYear, pieceUrl, titleWeight, type Piece } from '../lib/pieces'
 
 const kind = (p: Piece) =>
-  p.collection !== 'technical' ? p.collection : p.filePath?.endsWith('.mdx') ? 'interactive article' : 'article'
+  p.collection === 'shelf' ? p.data.type : p.data.kind === 'interactive' ? 'interactive article' : 'commentary'
 const state = (p: Piece) =>
   ({ spark: 'a spark', working: 'unfinished', settled: monthYear(p.data.date) })[p.data.status]
 
@@ -16,6 +17,14 @@ const lately = [
     detail: `${kind(p)}, ${state(p)}`,
     weight: titleWeight[p.data.status],
     when: p.data.updated ?? p.data.date,
+  })),
+  ...(await allPlaylists()).map((p) => ({
+    title: curl(playlistName(p)),
+    url: playlistUrl(p),
+    detail: `playlist, ${p.data.status === 'settled' ? playlistMonth(p) : 'still going'}`,
+    weight: titleWeight[p.data.status],
+    // One still going dates from the start of its month, so it never sits above things finished since.
+    when: p.data.status === 'settled' ? playlistEnd(p) : new Date(`${p.data.month}-01`),
   })),
   ...(await getCollection('elsewhere')).map(({ data: e }) => ({
     title: e.title,
@@ -28,9 +37,9 @@ const lately = [
 ---
 <Base title="Daniel's Dossier" description="An archive. Daniel Eta.">
   <h1 class="wonder">What does work look like when nobody tells you what to work on?</h1>
-  <p class="line">That’s what I’m stuck on at the moment. I’m thinking it through in <a href="/readings/unix-history-memoir/">Unix: A History and a Memoir</a>, which isn’t finished.</p>
+  <p class="line">That’s what I’m stuck on at the moment. I’m thinking it through in <a href="/shelf/unix-history-memoir/">Unix: A History and a Memoir</a>, which isn’t finished.</p>
 
-  <p class="wanderlust">I suppose my goal with a lot of what I do seems to tend towards some sort of <Fold word="consilience">“eureka” moments can often come when interlinking conventionally separate concepts <a href="/c/whats-inside/">What’s Inside?</a></Fold>. The <Fold word="wanderlust" open>I need to love the <Fold word="journey">we are like functions tending towards infinity, forever ebbing and flowing across time <a href="/c/flow-state/">Flow State</a></Fold> as much as, or maybe even more than, the checkpoints <a href="/c/twenty/">20 / Skyline</a></Fold> within has always transmuted beyond the physical; I can’t always <Fold word="control">I suppose coding was my metaphor for control <a href="/c/sense-of-agency/">A Sense Of Agency</a></Fold> where my mind and its pursuits will take me.</p>
+  <p class="wanderlust">I suppose my goal with a lot of what I do seems to tend towards some sort of <Fold word="consilience">“eureka” moments can often come when interlinking conventionally separate concepts <a href="/writing/whats-inside/">What’s Inside?</a></Fold>. The <Fold word="wanderlust" open>I need to love the <Fold word="journey">we are like functions tending towards infinity, forever ebbing and flowing across time <a href="/writing/flow-state/">Flow State</a></Fold> as much as, or maybe even more than, the checkpoints <a href="/writing/twenty/">20 / Skyline</a></Fold> within has always transmuted beyond the physical; I can’t always <Fold word="control">I suppose coding was my metaphor for control <a href="/writing/sense-of-agency/">A Sense Of Agency</a></Fold> where my mind and its pursuits will take me.</p>
 
   <h2 class="section-title" style="margin-top: 72px">Lately</h2>
   <ul class="piece-list">

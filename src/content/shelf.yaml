@@ -1,5 +1,5 @@
 # Books and films you've finished but not written about. They show as spines with no page.
-# Anything in src/content/reading joins the shelf by itself. For example:
+# Anything in src/content/shelf joins by itself. Delete the [] at the end when adding the first one. For example:
 #
 # - id: arrival
 #   kind: film

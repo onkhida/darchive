@@ -8,6 +8,7 @@ export interface Building {
   words: number
   status: keyof typeof titleWeight
   birthday: boolean
+  interactive: boolean
   summary: string
 }
 interface Props { buildings: Building[] }
@@ -16,9 +17,9 @@ const { buildings } = Astro.props
 // Past this many the city is too dense to label, and the list below carries the titles.
 const dense = buildings.length > 60
 const [ground, tallest] = dense ? [60, 440] : [196, 458]
-const most = Math.max(...buildings.map((b) => b.words))
-const perWord = Math.min(0.125, (tallest - ground) / most)
-const height = (b: Building) => Math.round(ground + b.words * perWord)
+// A very long piece stops at the top instead of flattening the rest, and every title fits.
+const room = (b: Building) => (dense ? 0 : 28 + b.title.length * 9.5 + (b.birthday ? 22 : 0))
+const height = (b: Building) => Math.round(Math.min(tallest, Math.max(ground + b.words * 0.125, room(b))))
 
 const years = [...new Set(buildings.map((b) => b.year))]
   .sort((a, b) => a - b)
@@ -33,6 +34,7 @@ const chosen = buildings.findLast((b) => b.status === 'settled') ?? buildings.at
         <div class="street">
           {list.map((b) => dense ? (
             <span class:list={['building', { draft: b.status !== 'settled' }]} style={`height: ${height(b)}px`}>
+              {b.interactive && <span class="antenna" />}
               {b.birthday && <span class="window" />}
             </span>
           ) : (
@@ -47,6 +49,7 @@ const chosen = buildings.findLast((b) => b.status === 'settled') ?? buildings.at
               data-weight={titleWeight[b.status]}
               data-draft={b.status !== 'settled' ? '' : undefined}
             >
+              {b.interactive && <span class="antenna" />}
               {b.birthday && <span class="window" />}
               <span class="name">{b.title}</span>
             </button>
@@ -70,8 +73,9 @@ const chosen = buildings.findLast((b) => b.status === 'settled') ?? buildings.at
   .years { display: flex; gap: 18px; width: max-content; min-width: 100%; }
   .year { flex: 1 0 auto; }
   .year p { margin: 8px 0 0; color: var(--muted); font-size: 16px; }
-  .street { display: flex; align-items: flex-end; gap: 4px; height: 470px; border-bottom: 2px solid var(--ink); }
+  .street { display: flex; align-items: flex-end; gap: 4px; height: 500px; border-bottom: 2px solid var(--ink); }
   .building {
+    position: relative;
     flex: 1 0 44px;
     min-width: 44px;
     max-width: 72px;
@@ -93,6 +97,8 @@ const chosen = buildings.findLast((b) => b.status === 'settled') ?? buildings.at
   .draft { border-style: dashed; background: #fff; color: var(--ink); }
   .draft:focus-visible { outline-color: var(--teal); }
   .building[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); border-style: solid; color: #fff; }
+  .antenna { position: absolute; top: -26px; left: calc(50% - 1px); width: 2px; height: 22px; background: var(--teal); }
+  .antenna::before { content: ''; position: absolute; top: -6px; left: -3.5px; width: 9px; height: 9px; border: 1.5px solid var(--teal); border-radius: 50%; background: var(--danfo); }
   .window { flex: none; width: 12px; height: 12px; background: var(--danfo); }
   .name {
     writing-mode: vertical-rl;

@@ -1,0 +1,131 @@
+/* The playlist page. Sizes and colours come from Playlist3.html. */
+
+.head { display: flex; gap: 28px 44px; align-items: flex-end; }
+.head .cover { flex: none; width: 240px; }
+.head img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border: 1.5px solid var(--ink); }
+.head .about { min-width: 0; }
+.head p { margin: 0; }
+.head h1 { margin: 6px 0 12px; font-size: clamp(40px, 5.6vw, 72px); font-weight: 700; line-height: 1.02; letter-spacing: -0.015em; overflow-wrap: break-word; }
+.head h1.going { font-weight: 400; }
+.intro { max-width: 34em; margin-bottom: 12px; }
+.intro p + p, .intro p + .row, .intro .row + p { margin-top: 0.8em; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
+.facts a { padding: 10px 0; font-weight: 600; }
+
+.cols { display: flex; gap: 32px 40px; align-items: flex-start; margin-top: 40px; border-top: 1.5px solid var(--ink); }
+.small { font-size: 16px; }
+
+/* Songs */
+.tracks { flex: none; width: 250px; }
+html:not(.js) .tracks, html:not(.js) .pane { display: none; }
+.tracks ol { margin: 0; padding: 0; list-style: none; }
+.tracks button { display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 10px 12px; font: inherit; color: inherit; text-align: left; background: #fff; border: 0; border-left: 3px solid transparent; cursor: pointer; }
+.tracks button:hover { background: #f4f7f6; }
+.tracks button[aria-pressed='true'] { background: #edf2f1; border-left-color: var(--teal); }
+.tracks button:focus-visible { outline-offset: -3px; }
+.tracks .n { flex: none; width: 1.3em; color: var(--muted); font-size: 15px; }
+.tracks .who { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.tracks .title { display: block; font-family: var(--heading); font-size: 19px; font-weight: 600; line-height: 1.3; }
+.tracks .artist { display: block; color: var(--muted); font-size: 15px; }
+.tracks .notes { position: relative; flex: none; color: var(--teal); font-size: 14px; font-weight: 600; }
+
+/* The song */
+.stage { flex: 1; min-width: 0; padding-top: 22px; }
+.song > p { margin: 0; }
+.song h2 { margin: 0 0 6px; font-size: 34px; font-weight: 650; line-height: 1.2; overflow-wrap: break-word; }
+.song .hint { margin-bottom: 22px; }
+.song-about { max-width: 34em; margin: 14px 0 22px; }
+.js .song:not(.on) { display: none; }
+html:not(.js) .song + .song { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--rule); }
+
+.section { height: 34px; line-height: 34px; color: var(--muted); font-size: 15px; }
+.break { height: 22px; }
+.lyric { padding: 2px 0; font-size: 21px; line-height: 34px; overflow-wrap: break-word; }
+.lyric > * { padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lyric button { position: relative; font: inherit; line-height: 1.45; color: var(--ink); text-align: left; background: #e3edeb; border: 0; cursor: pointer; }
+.lyric button:hover { filter: brightness(0.95); }
+.lyric button[aria-pressed='true'] { background: var(--teal); color: #fff; }
+.more { display: flex; gap: 12px; align-items: center; height: 38px; padding-left: 4px; color: var(--muted); font-size: 15px; }
+.more::after { content: ''; flex: 1; border-top: 1px dashed var(--rule); }
+.song > .genius { margin-top: 18px; font-size: 16px; }
+
+/* The timeline */
+.timeline { position: relative; margin: 24px 0 20px 54px; }
+.timeline::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--ink); }
+.end { position: absolute; left: -54px; top: -10px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.end.finish { top: auto; bottom: -10px; }
+.mark { display: flex; gap: 12px; align-items: center; min-height: 36px; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.timeline .mark { position: absolute; left: -7px; transform: translateY(-50%); }
+.mark i { flex: none; width: 16px; height: 16px; border: 2px solid var(--teal); background: #fff; }
+.mark b { padding: 0 5px; color: var(--teal); font-weight: 600; }
+.mark:hover b { background: #f4f7f6; }
+.mark[aria-pressed='true'] i { background: var(--danfo); }
+.mark[aria-pressed='true'] b { background: #fdeab5; }
+
+/* A note, under its line or in the pane */
+.note { margin: 8px 0 14px; padding: 4px 0 6px 14px; border-left: 3px solid var(--danfo); }
+.js .note { display: none; }
+.at { margin: 0 0 4px; color: var(--muted); font-size: 15px; }
+.card { padding: 2px 0 4px 18px; border-left: 3px solid var(--danfo); }
+.card[hidden] { display: none; }
+.card .at { margin-bottom: 6px; }
+.card .words { margin-bottom: 16px; }
+.step { display: flex; flex-wrap: wrap; gap: 10px; }
+.step button { min-height: 44px; padding: 6px 12px; font: inherit; font-size: 15px; color: var(--teal); background: #fff; border: 1.5px solid var(--teal); cursor: pointer; }
+.step .go { background: var(--teal); color: #fff; }
+.place { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+
+/* Markdown inside a note or the opening. There is no margin to put footnotes in, so they stay underneath. */
+.words, .intro { overflow-wrap: break-word; }
+.words p { margin: 0 0 0.7em; }
+.words > :last-child, .words .row:last-child p, .intro p { margin-bottom: 0; }
+.words .row, .intro .row { display: block; margin-right: 0; }
+.words .row > .side, .intro .row > .side { display: none; }
+.words mark, .intro mark { background: #fdeab5; color: inherit; padding: 2px 0; }
+.words blockquote { margin: 0 0 0.7em; padding-left: 14px; border-left: 2px solid var(--rule); }
+.words section[data-footnotes], .intro section[data-footnotes] { margin-top: 12px; font-size: 15px; line-height: 1.5; }
+:is(.words, .intro) section[data-footnotes] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.words, .intro) section[data-footnotes] ol { margin: 0; padding-left: 1.3em; }
+
+.after { margin-top: 40px; }
+.after > div { display: flex; flex-wrap: wrap; gap: 20px 48px; justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--rule); }
+.after > div > * { padding: 10px 0; }
+.after p { margin: 28px 0 0; max-width: 36em; }
+
+@media (min-width: 821px) {
+  .js .stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 26.6vw, 330px); gap: 0 clamp(24px, 3vw, 36px); }
+  .cols { min-height: 420px; }
+  .pane { position: relative; }
+  .card { position: absolute; left: 0; right: 0; top: 0; }
+  /* Long playlists scroll on their own, so the song stays beside the title you pressed. */
+  .tracks { position: sticky; top: 28px; max-height: calc(100vh - 28px); padding: 18px 0; overflow-y: auto; overscroll-behavior: auto; }
+}
+@media (min-width: 821px) and (max-width: 1060px) {
+  .tracks { width: 210px; }
+  .tracks button { gap: 8px; padding-inline: 8px; }
+  .tracks .title { font-size: 17px; }
+  .cols { gap: 28px; }
+}
+
+/* Phones: the cover fills the width, songs become a strip to swipe, and a note opens under its line. */
+@media (max-width: 820px) {
+  .head { flex-direction: column; align-items: flex-start; }
+  .head .cover { width: 100%; }
+  .cols { display: block; margin-top: 32px; }
+  .tracks { width: auto; margin-inline: -20px; padding: 18px 20px 8px; overflow-x: auto; scroll-padding-inline: 20px; }
+  .tracks ol { display: flex; gap: 8px; width: max-content; }
+  .tracks li { flex: none; width: 210px; }
+  .tracks button { height: 100%; }
+  /* The full title is the song's heading, so one long name doesn't stretch the whole strip. */
+  .tracks .title, .tracks .artist { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tracks .artist { -webkit-line-clamp: 1; line-clamp: 1; }
+  .lyric { padding: 5px 0; line-height: 1.4; }
+  .lyric button { line-height: 1.4; }
+  .js .note.on { display: block; }
+  .note .words { margin-bottom: 10px; }
+  .note .step { padding-bottom: 4px; }
+  /* The script keeps the pressed line still when a note above it closes. */
+  .js .cols { overflow-anchor: none; }
+  /* Only here to be read out when the note changes. */
+  .pane { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

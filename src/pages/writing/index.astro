@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content'
+import Skyline from '../../components/Skyline.astro'
+import Base from '../../layouts/Base.astro'
+import { newestFirst, pieceUrl, shortMonth, titleWeight, wordCount } from '../../lib/pieces'
+
+const pieces = (await getCollection('writing')).sort(newestFirst)
+const buildings = pieces.toReversed().map((p) => ({
+  title: p.data.title,
+  url: pieceUrl(p),
+  year: p.data.date.getUTCFullYear(),
+  words: wordCount(p),
+  status: p.data.status,
+  birthday: p.data.birthday,
+  interactive: p.data.kind === 'interactive',
+  summary: p.data.summary,
+}))
+---
+<Base title="Writing - onkhida" description="Everything I write, technical or not." wide>
+  <h1 class="page-title">Writing</h1>
+  <p style="margin: 0; max-width: 34em">Everything I write, technical or not. Each building is a piece. A lit window is a birthday, and an antenna means you can play with it.</p>
+  <Skyline buildings={buildings} />
+  <h2 class="section-title" style="margin-top: 48px">Everything, newest first</h2>
+  <ul class="columns">
+    {pieces.map((p) => (
+      <li>
+        <a href={pieceUrl(p)} style={`font-weight: ${titleWeight[p.data.status]}`}>{p.data.title}</a>
+        <span>{p.data.status === 'settled' ? shortMonth(p.data.date) : 'unfinished'}</span>
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .columns { margin: 0; padding: 0; list-style: none; columns: 2 380px; column-gap: 56px; }
+  .columns li { break-inside: avoid; display: flex; gap: 16px; align-items: baseline; border-bottom: 1px solid var(--rule); }
+  .columns a { flex: 1; min-width: 0; padding: 9px 0; color: var(--ink); text-decoration: none; font-family: var(--heading); font-size: 18px; }
+  .columns a:hover { color: var(--teal); }
+  .columns span { color: var(--muted); font-size: 16px; }
+</style>

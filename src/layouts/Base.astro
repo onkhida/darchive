@@ -6,6 +6,7 @@ import '../styles/global.css'
 import Doodle from '../components/Doodle.astro'
 import { nameLetters } from '../lib/name'
 import type { Piece } from '../lib/pieces'
+import { playlistName, type PlaylistEntry } from '../lib/playlists'
 import { shareImage } from '../lib/share'
 
 interface Props {
@@ -13,19 +14,20 @@ interface Props {
   description: string
   /** The piece this page is about, if any. It decides the share image. */
   piece?: Piece
+  /** Or the playlist. */
+  playlist?: PlaylistEntry
   type?: 'website' | 'article'
   wide?: boolean
 }
-const { title, description, piece, type = 'website', wide = false } = Astro.props
+const { title, description, piece, playlist, type = 'website', wide = false } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.site)
-const imageUrl = new URL(await shareImage(piece), Astro.site)
-const imageAlt = piece?.data.title ?? title
+const imageUrl = new URL(shareImage(piece, playlist), Astro.site)
+const imageAlt = piece?.data.title ?? (playlist && playlistName(playlist)) ?? title
 const path = Astro.url.pathname
 
 const menu = [
-  { href: '/commentary/', label: 'Commentary', here: /^\/(commentary|c)\// },
-  { href: '/technical/', label: 'Technical', here: /^\/technical\// },
-  { href: '/readings/', label: 'Readings', here: /^\/readings\// },
+  { href: '/writing/', label: 'Writing' },
+  { href: '/shelf/', label: 'Shelf' },
 ]
 ---
 <!doctype html>
@@ -64,7 +66,7 @@ const menu = [
         <a class="name" href="/" aria-label="Daniel Eta">{nameLetters.map((l) => <span aria-hidden="true" style={`font-weight: ${l.weight}`}>{l.letter}</span>)}</a>
         <div>
           {menu.map((m) => (
-            <a href={m.href} aria-current={path === m.href ? 'page' : m.here.test(path) ? 'true' : undefined}>{m.label}</a>
+            <a href={m.href} aria-current={path === m.href ? 'page' : path.startsWith(m.href) ? 'true' : undefined}>{m.label}</a>
           ))}
         </div>
       </nav>

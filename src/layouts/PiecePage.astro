@@ -24,7 +24,7 @@ const subject = encodeURIComponent(`${data.title}: a suggestion`)
       <h1 style={`font-weight: ${titleWeight[data.status]}`} data-piece-title>{data.title}</h1>
       <p class="muted">
         {data.summary}{' '}
-        {piece.collection === 'reading' && finished && `${piece.data.author}, ${piece.data.year}. `}
+        {piece.collection === 'shelf' && finished && `${piece.data.author}, ${piece.data.year}. `}
         <time datetime={data.date.toISOString().slice(0, 10)}>{monthYear(data.date)}</time>.
       </p>
     </header>
@@ -40,10 +40,5 @@ const subject = encodeURIComponent(`${data.title}: a suggestion`)
 </Base>
 
 <script>
-  // Hover and keyboard focus show a quote's page with CSS alone. This adds tapping.
-  document.addEventListener('click', (e) => {
-    const cite = (e.target as Element).closest('.cite')
-    document.querySelectorAll('.cite.open').forEach((c) => { if (c !== cite) c.classList.remove('open') })
-    if (cite && !(e.target as Element).closest('a')) cite.classList.toggle('open')
-  })
+  import '../scripts/cite'
 </script>

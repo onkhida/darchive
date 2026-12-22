@@ -1,8 +1,13 @@
-# Old section name
-/consumables            /readings/            301
-/consumables/*          /readings/:splat      301
+# Commentary and Technical became Writing. Readings, once Consumables, became Shelf.
+/c/*                    /writing/:splat       301
+/commentary/*           /writing/:splat       301
+/technical/*            /writing/:splat       301
+/readings/*             /shelf/:splat         301
+/consumables/*          /shelf/:splat         301
 
-# Long form of commentary URLs, which the old site also answered
-/commentary/:slug       /c/:slug              301
+# Share images, for links that were already posted
+/og/commentary/*        /og/writing/:splat    301
+/og/technical/*         /og/writing/:splat    301
+/og/reading/*           /og/shelf/:splat      301
 
 /sitemap.xml            /sitemap-index.xml    301

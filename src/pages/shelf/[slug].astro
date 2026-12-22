@@ -1,0 +1,18 @@
+---
+import PiecePage from '../../layouts/PiecePage.astro'
+import PlaylistPage from '../../layouts/PlaylistPage.astro'
+import { allReadings, type Reading } from '../../lib/pieces'
+import { allPlaylists, type PlaylistEntry } from '../../lib/playlists'
+
+export async function getStaticPaths() {
+  const pages: { params: { slug: string }; props: { reading?: Reading; playlist?: PlaylistEntry } }[] = [
+    ...(await allReadings()).map((reading) => ({ params: { slug: reading.data.slug }, props: { reading } })),
+    // A playlist's address is its month, so naming it later never breaks a link.
+    ...(await allPlaylists()).map((playlist) => ({ params: { slug: playlist.data.month }, props: { playlist } })),
+  ]
+  return pages
+}
+const { reading, playlist } = Astro.props
+---
+{reading && <PiecePage piece={reading} />}
+{playlist && <PlaylistPage playlist={playlist} />}

@@ -1,0 +1,15 @@
+---
+// The drawn record, for a month with no cover.
+interface Props { month: string; going: boolean }
+const { month, going } = Astro.props
+---
+<div class:list={['record', { going }]} aria-hidden="true"><i></i><span>{month}</span></div>
+
+<style>
+  .record { position: relative; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--teal); }
+  .going { border-style: dashed; }
+  i { position: absolute; inset: 12.5%; border: 1.5px solid var(--teal); border-radius: 50%; background: repeating-radial-gradient(circle, #fff 0 5px, #e3edeb 5px 6px); }
+  i::after { content: ''; position: absolute; inset: 35.5%; border: 1.5px solid var(--teal); border-radius: 50%; background: #fff; }
+  .going i::after { background: var(--danfo); }
+  span { position: absolute; left: 10px; bottom: 6px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--teal); }
+</style>

@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "version": "node scripts/version.mjs",
+    "month": "node scripts/month.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "satori": "^0.67.1",
+    "sharp": "^0.35.6",
     "unist-util-visit": "^5.2.0",
     "vue": "^3.5.48",
     "yaml": "^2.9.1"

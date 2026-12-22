@@ -1,0 +1,149 @@
+---
+import { Image } from 'astro:assets'
+import Record from '../components/Record.astro'
+import { LYRICS_MODE } from '../config'
+import { visibleRows } from '../lib/playlist'
+import {
+  allPlaylists, curl, plainIntro, playlistMonth, playlistName, playlistUrl, readPlaylist, time, timeline,
+  type PlaylistEntry, type RenderedTrack,
+} from '../lib/playlists'
+import '../styles/playlist.css'
+import Base from './Base.astro'
+
+interface Props { playlist: PlaylistEntry }
+const { playlist } = Astro.props
+const { data } = playlist
+const { intro, tracks } = await readPlaylist(playlist)
+const going = data.status === 'working'
+const month = playlistMonth(playlist)
+const name = curl(playlistName(playlist))
+// Writing about a whole song counts as a note, but only notes on a moment can be stepped through.
+const written = (t: RenderedTrack) => t.notes.length + (t.about ? 1 : 0)
+const total = tracks.reduce((n, t) => n + written(t), 0)
+const moments = tracks.reduce((n, t) => n + t.notes.length, 0)
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+const all = await allPlaylists()
+const at = all.findIndex((p) => p.id === playlist.id)
+const [previous, next] = [all[at - 1], all[at + 1]]
+
+const hint = (t: RenderedTrack) => {
+  if (t.view === 'timeline') return 'No lyrics here, so the notes sit on the song’s timeline.'
+  if (t.notes.length) return 'Shaded lines have a note. Press one.'
+  return t.about ? undefined : 'No notes on this one. Just listen.'
+}
+const heading = (at?: number) => (at === undefined ? 'Note' : `Note at ${time(at)}`)
+const sheet = (t: RenderedTrack) => {
+  const rows = visibleRows(t as never, LYRICS_MODE)
+  // A note sits under the last line it covers.
+  return rows.map((r, i) => {
+    const note = 'note' in r && r.note ? t.notes[r.note - 1] : undefined
+    const after = rows[i + 1]
+    return { ...r, noted: note, last: note && !(after && 'note' in after && after.note === note.n) }
+  })
+}
+const description = plainIntro(playlist, 160) || `Playlist, ${month}.`
+---
+<Base title={`${name} - onkhida`} description={description} type="article" playlist={playlist} wide>
+  <script is:inline>document.documentElement.classList.add('js')</script>
+  <header class="head">
+    <div class="cover">
+      {data.cover
+        ? <Image src={data.cover} alt={data.coverAlt ?? `Cover of ${name}`} width={240} height={240} widths={[240, 480, 800]} sizes="(max-width: 860px) 100vw, 240px" fit="cover" loading="eager" />
+        : <Record month={month} going={going} />}
+    </div>
+    <div class="about">
+      <p class="muted">Playlist, {month}{going && ', still going'}</p>
+      <h1 class:list={{ going }}>{name}</h1>
+      <div class="intro" set:html={intro} />
+      <p class="facts">
+        {data.spotify && <a href={data.spotify}>Listen on Spotify</a>}
+        <span class="muted">{count(tracks.length, 'song')}{total > 0 && `, ${count(total, 'note')}`}</span>
+      </p>
+    </div>
+  </header>
+
+  <div class="cols" data-playlist>
+    <nav class="tracks" aria-label="Songs">
+      <ol>
+        {tracks.map((t, i) => (
+          <li>
+            <button type="button" aria-pressed={i ? 'false' : 'true'} data-track={t.n}>
+              <span class="n">{t.n}</span>
+              <span class="who"><span class="title">{curl(t.title)}</span><span class="artist">{curl(t.artist)}</span></span>
+              {written(t) > 0 && <span class="notes"><span class="sr">, </span>{written(t)}<span class="sr"> {written(t) === 1 ? 'note' : 'notes'}</span></span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="stage">
+      <div class="songs">
+        {tracks.map((t, i) => (
+          <section id={`t${t.n}`} class:list={['song', { on: !i }]} aria-labelledby={`t${t.n}-title`}>
+            <p class="muted small">{curl(t.artist)}{t.length && `, ${time(t.length)}`}</p>
+            <h2 id={`t${t.n}-title`}>{curl(t.title)}</h2>
+            {t.aboutHtml && <div class="words song-about" set:html={t.aboutHtml} />}
+            {hint(t) && <p class="muted small hint">{hint(t)}</p>}
+
+            {t.view === 'sheet' && sheet(t).map((r) => (
+              <>
+                {r.kind === 'section' && <p class="section">{curl(r.text)}</p>}
+                {r.kind === 'break' && <div class="break"></div>}
+                {r.kind === 'more' && <p class="more">{count(r.count, 'more line')}</p>}
+                {r.kind === 'line' && !r.noted && <p class="lyric"><span>{curl(r.text)}</span></p>}
+                {r.kind === 'line' && r.noted && (
+                  <p class="lyric"><button type="button" aria-pressed="false" data-note={r.noted.n}>{curl(r.text)}<span class="sr">, has a note</span></button></p>
+                )}
+                {r.kind === 'moment' && r.noted && (
+                  <p class="moment"><button type="button" class="mark" aria-pressed="false" data-note={r.noted.n}><i></i><b>{time(r.noted.at!)}</b></button></p>
+                )}
+                {r.last && r.noted && <div class="note" id={`t${t.n}-n${r.noted.n}`}><p class="at">{heading(r.noted.at)}</p><div class="words" set:html={r.noted.html} /></div>}
+              </>
+            ))}
+
+            {t.view === 'timeline' && (
+              <div class="timeline" style={`height: ${timeline(t).height}px`}>
+                {t.notes.every((n) => n.at !== 0) && <span class="end">0:00</span>}
+                {t.length && <span class="end finish">{time(t.length)}</span>}
+                {timeline(t).marks.map((m) => (
+                  <button type="button" class="mark" aria-pressed="false" data-note={m.n} style={`top: ${m.top}px`}><i></i><b>{time(m.at!)}</b></button>
+                ))}
+              </div>
+            )}
+            {t.view === 'timeline' && t.notes.map((n) => <div class="note" id={`t${t.n}-n${n.n}`}><p class="at">{heading(n.at)}</p><div class="words" set:html={n.html} /></div>)}
+            {t.genius && <p class="genius"><a href={t.genius}>Read the full lyrics on Genius</a></p>}
+          </section>
+        ))}
+      </div>
+
+      <aside class="pane" aria-live="polite" aria-label="Note" data-pane>
+        <div class="card" hidden>
+          <p class="at" data-at></p>
+          <div class="words" data-words></div>
+          {moments > 1 && (
+            <div class="step">
+              <button type="button" data-step="-1">Previous note</button>
+              <button type="button" class="go" data-step="1">Next note</button>
+            </div>
+          )}
+          <p class="place" data-place></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer class="after">
+    <div>
+      {previous ? <a href={playlistUrl(previous)}>Previous: {curl(playlistName(previous))}</a> : <span></span>}
+      {next ? <a href={playlistUrl(next)}>Next: {curl(playlistName(next))}</a> : <span class="muted">Next month’s isn’t named yet</span>}
+    </div>
+    <p>Is there a song I should hear next month? <a href={`mailto:daniel.eta@outlook.com?subject=${encodeURIComponent(name)}`}>Tell me</a>.</p>
+  </footer>
+</Base>
+
+<script>
+  import '../scripts/cite'
+  import '../scripts/playlist'
+</script>

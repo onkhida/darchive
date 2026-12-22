@@ -1,0 +1,209 @@
+---
+import { Image } from 'astro:assets'
+import { getCollection } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import { allReadings, pieceUrl } from '../../lib/pieces'
+import { allPlaylists, curl, playlistEnd, playlistMonth, playlistName, playlistUrl, sleeveMonth } from '../../lib/playlists'
+
+const tall = { book: [300, 260, 330], film: [236] }
+const kindName = { book: 'Book', film: 'Film', playlist: 'Playlist' }
+const filters = [['all', 'All'], ['book', 'Books'], ['film', 'Films'], ['playlist', 'Playlists']]
+
+const counts = { book: 0, film: 0 }
+const spines = [
+  ...(await allReadings()).map((p) => ({
+    kind: p.data.type, title: p.data.title, by: `${p.data.author}, ${p.data.year}`,
+    when: p.data.date, url: pieceUrl(p), draft: p.data.status !== 'settled',
+  })),
+  ...(await getCollection('logged')).map(({ data: s }) => ({
+    kind: s.kind, title: s.title, by: `${s.by}, ${s.year}`, when: s.finished, url: undefined, draft: false,
+  })),
+]
+  .sort((a, b) => a.when.getTime() - b.when.getTime())
+  // The design's heights in turn, unless a title needs more room.
+  .map((x) => ({ ...x, height: Math.max(tall[x.kind][counts[x.kind]++ % tall[x.kind].length]!, 32 + x.title.length * 9.5), sleeve: undefined }))
+
+const sleeves = (await allPlaylists()).map((p) => ({
+  kind: 'playlist' as const, title: curl(playlistName(p)), by: `Monthly playlist, ${playlistMonth(p)}`,
+  when: playlistEnd(p), url: playlistUrl(p), draft: p.data.status !== 'settled', height: undefined,
+  sleeve: { month: sleeveMonth(p), cover: p.data.cover },
+}))
+const items = [...spines, ...sleeves].sort((a, b) => a.when.getTime() - b.when.getTime())
+
+const chosen = items.at(-1)
+const label = (x: (typeof items)[number]) => kindName[x.kind] + (x.draft ? ', still going' : '')
+const cta = (x: (typeof items)[number]) =>
+  x.sleeve ? (x.draft ? 'See it so far' : 'Read the liner notes') : x.draft ? 'Read the draft' : 'Read what I wrote'
+---
+<Base title="Shelf - onkhida" description="What I’ve been reading, watching and listening to." wide>
+  <div class="top">
+    <div>
+      <h1 class="page-title">Shelf</h1>
+      <p>What I’ve been reading, watching and listening to, in the order I finished it. Press one to see what it is, and what I wrote about it.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Show">
+      {filters.map(([id, name]) => <button type="button" aria-pressed={id === 'all' ? 'true' : 'false'} data-filter={id}>{name}</button>)}
+    </div>
+  </div>
+
+  <div class="key" aria-hidden="true">
+    <span><i class="k-book"></i>Book</span>
+    <span><i class="k-film"></i>Film</span>
+    <span><i class="k-playlist"></i>Playlist</span>
+    <span><i class="k-draft"></i>Still going</span>
+  </div>
+
+  <div class="scroll" data-shelf>
+    <div class="shelf">
+      {items.map((x) => (
+        <button
+          type="button"
+          class:list={['item', x.kind, { written: x.url && !x.sleeve, draft: x.draft, covered: x.sleeve?.cover }]}
+          style={x.height && `height: ${x.height}px`}
+          aria-pressed={x === chosen ? 'true' : 'false'}
+          data-kind={x.kind}
+          data-label={label(x)}
+          data-title={x.title}
+          data-by={x.by}
+          data-url={x.url}
+          data-cta={cta(x)}
+        >
+          {x.sleeve ? (
+            <>
+              {x.sleeve.cover
+                ? <Image src={x.sleeve.cover} alt="" width={120} height={120} densities={[1, 2]} fit="cover" loading="eager" />
+                : <i class="disc"></i>}
+              <span class="sr">{x.title}, </span><span class="month">{x.sleeve.month}</span>
+            </>
+          ) : <span class="name">{x.title}</span>}
+        </button>
+      ))}
+      <p class="empty" hidden>None yet.</p>
+    </div>
+  </div>
+
+  {chosen && (
+    <div class="chosen" aria-live="polite" data-chosen data-draft={chosen.draft ? '' : undefined}>
+      <div>
+        <p class="muted" data-label>{label(chosen)}</p>
+        <h2>{chosen.title}</h2>
+        <p data-by>{chosen.by}</p>
+      </div>
+      <a href={chosen.url} hidden={!chosen.url}>{cta(chosen)}</a>
+    </div>
+  )}
+  <noscript>
+    <ul class="piece-list">
+      {items.filter((x) => x.url).reverse().map((x) => <li><a href={x.url}>{x.title}</a><span>{kindName[x.kind]}</span></li>)}
+    </ul>
+  </noscript>
+</Base>
+
+<style>
+  .top { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: flex-end; justify-content: space-between; }
+  .top > div:first-child { flex: 1 1 420px; min-width: 0; }
+  .top p { margin: 0; max-width: 36em; }
+  .filters { display: flex; flex-wrap: wrap; border: 1.5px solid var(--teal); }
+  .filters button { min-height: 44px; padding: 8px 16px; font: inherit; font-size: 16px; border: 0; background: #fff; color: var(--teal); cursor: pointer; }
+  .filters button[aria-pressed='true'] { background: var(--teal); color: #fff; }
+
+  .key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; font-size: 15px; color: var(--muted); }
+  .key span { display: inline-flex; gap: 8px; align-items: center; }
+  .key i { height: 22px; }
+  .k-book { width: 9px; background: var(--teal); }
+  .k-film { width: 16px; background: var(--teal); border: 0 dotted #fff; border-width: 0 3px; }
+  .key .k-playlist { width: 18px; height: 18px; border: 1.5px solid var(--teal); border-radius: 50%; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 9px var(--teal); }
+  .k-draft { width: 12px; border: 1.5px dashed var(--teal); }
+
+  .scroll { overflow-x: auto; margin-top: 24px; }
+  .shelf { display: flex; align-items: flex-end; gap: 5px; width: max-content; min-width: 100%; min-height: 360px; padding-top: 6px; border-bottom: 2px solid var(--ink); }
+  .item {
+    position: relative;
+    flex: none;
+    width: 46px;
+    padding: 12px 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    font: inherit;
+    border: 1.5px solid var(--teal);
+    border-bottom: 0;
+    background: #fff;
+    color: var(--teal);
+    cursor: pointer;
+    transition: transform 0.18s;
+  }
+  .item[hidden] { display: none; }
+  .item:hover { transform: translateY(-5px); }
+  .item:focus-visible { outline-offset: -5px; outline-color: var(--danfo); }
+  .written { background: var(--teal); color: #fff; }
+  .draft, .written.draft { border-style: dashed; background: #fff; color: var(--teal); }
+  .item[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); border-style: solid; color: #fff; }
+  .film { width: 62px; }
+  .film::before, .film::after { content: ''; position: absolute; top: 6px; bottom: 6px; left: 3px; border-left: 3px dotted currentColor; }
+  .film::after { left: auto; right: 3px; }
+  /* A month's sleeve. Covers turn teal and white so different photos still look like one shelf. */
+  .playlist { width: 120px; height: 120px; padding: 0; overflow: hidden; }
+  .covered { border: 0; isolation: isolate; background: var(--teal); }
+  .covered.draft { border: 1.5px dashed var(--teal); border-bottom: 0; background: #fff; }
+  .covered img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
+  .covered::after { content: ''; position: absolute; inset: 0; background: var(--teal); mix-blend-mode: screen; }
+  .covered:is(:hover, :focus-visible, [aria-pressed='true']) img { filter: none; }
+  .covered:is(:hover, :focus-visible, [aria-pressed='true'])::after { display: none; }
+  .covered[aria-pressed='true'] { outline: 3px solid var(--danfo); outline-offset: -3px; }
+  .covered:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+  .disc { position: absolute; left: 50%; top: 42%; width: 56%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1.5px solid currentColor; border-radius: 50%; }
+  .disc::after { content: ''; position: absolute; inset: 36%; border: 1.5px solid currentColor; border-radius: 50%; }
+  .playlist:is(.draft, [aria-pressed='true']) .disc::after { background: var(--danfo); }
+  .month { position: absolute; left: 6px; bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.55; }
+  .covered .month { z-index: 1; left: 0; bottom: 0; padding: 1px 6px; background: #fff; color: var(--teal); }
+  .name { writing-mode: vertical-rl; text-orientation: sideways; font-family: var(--heading); font-size: 16px; line-height: 1.2; font-weight: 650; white-space: nowrap; }
+  .draft .name { font-weight: 400; }
+  .empty { margin: 0 0 16px; color: var(--muted); }
+
+  .chosen { display: flex; flex-wrap: wrap; gap: 8px 40px; align-items: baseline; min-height: 120px; margin-top: 24px; }
+  .chosen[hidden], .chosen a[hidden] { display: none; }
+  .chosen > div { flex: 1 1 420px; min-width: 0; }
+  .chosen p { margin: 0; }
+  .chosen .muted { font-size: 16px; }
+  .chosen h2 { margin: 0 0 4px; font-size: 28px; line-height: 1.25; font-weight: 650; }
+  .chosen[data-draft] h2 { font-weight: 400; }
+  .chosen a { padding: 10px 0; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover { transform: none; } }
+</style>
+
+<script>
+  const scroll = document.querySelector<HTMLElement>('[data-shelf]')!
+  const panel = document.querySelector<HTMLElement>('[data-chosen]')
+  const items = [...scroll.querySelectorAll<HTMLButtonElement>('.item')]
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')]
+
+  function choose(item?: HTMLButtonElement) {
+    items.forEach((x) => x.setAttribute('aria-pressed', String(x === item)))
+    if (!panel) return
+    panel.hidden = !item
+    if (!item) return
+    const d = item.dataset
+    panel.querySelector('[data-label]')!.textContent = d.label!
+    panel.querySelector('h2')!.textContent = d.title!
+    panel.querySelector('[data-by]')!.textContent = d.by!
+    panel.toggleAttribute('data-draft', item.classList.contains('draft'))
+    const link = panel.querySelector('a')!
+    link.hidden = !d.url
+    if (d.url) link.href = d.url
+    link.textContent = d.cta!
+  }
+  // The newest is on the right, so start there on a narrow screen.
+  const toNewest = () => { scroll.scrollLeft = scroll.scrollWidth }
+
+  items.forEach((x) => x.addEventListener('click', () => choose(x)))
+  filters.forEach((f) => f.addEventListener('click', () => {
+    filters.forEach((x) => x.setAttribute('aria-pressed', String(x === f)))
+    items.forEach((x) => { x.hidden = f.dataset.filter !== 'all' && x.dataset.kind !== f.dataset.filter })
+    const shown = items.filter((x) => !x.hidden)
+    scroll.querySelector<HTMLElement>('.empty')!.hidden = shown.length > 0
+    if (!shown.some((x) => x.getAttribute('aria-pressed') === 'true')) choose(shown.at(-1))
+    toNewest()
+  }))
+  toNewest()
+</script>

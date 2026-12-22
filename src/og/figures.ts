@@ -1,8 +1,7 @@
 import { el } from './render'
 
 /**
- * The picture on a technical piece's share image, by slug. A piece without one gets words only,
- * so add a drawing here when publishing a new technical piece.
+ * The picture on an interactive piece's share image, by slug. A piece without one gets the skyline.
  */
 export const figures: Record<string, () => unknown[]> = {
   'the-great-divide': () => {

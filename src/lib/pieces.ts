@@ -1,24 +1,24 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 
-export type Piece = CollectionEntry<'commentary' | 'technical' | 'reading'>
+export type Writing = CollectionEntry<'writing'>
+export type Shelved = CollectionEntry<'shelf'>
+/** A book or film on the shelf. Playlists have their own kind of page. */
+export type Reading = Shelved & { data: Extract<Shelved['data'], { type: 'book' | 'film' }> }
+export type Piece = Writing | Reading
 
 /** How sure Daniel is shows in the title. Always derived from status. */
 export const titleWeight = { spark: 250, working: 375, settled: 725 } as const
 
-const folder = { commentary: '/c/', technical: '/technical/', reading: '/readings/' } as const
-
-export const pieceUrl = (p: Piece) => `${folder[p.collection]}${p.data.slug}/`
+export const pieceUrl = (p: Piece) => `/${p.collection}/${p.data.slug}/`
 
 export const newestFirst = (a: Piece, b: Piece) =>
   b.data.date.getTime() - a.data.date.getTime() || a.data.title.localeCompare(b.data.title)
 
+export const isReading = (e: Shelved): e is Reading => e.data.type !== 'playlist'
+export const allReadings = async () => (await getCollection('shelf')).filter(isReading)
+
 export async function allPieces(): Promise<Piece[]> {
-  const sets = await Promise.all([
-    getCollection('commentary'),
-    getCollection('technical'),
-    getCollection('reading'),
-  ])
-  return sets.flat().sort(newestFirst)
+  return [...(await getCollection('writing')), ...(await allReadings())].sort(newestFirst)
 }
 
 // Front matter dates are midnight UTC, so format them in UTC too.

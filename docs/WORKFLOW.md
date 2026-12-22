@@ -148,6 +148,7 @@ genius: https://genius.com/...
 > A note on this line.
 
 Away, you rolling river
+(6 more lines)
 ```
 
 | Part | Notes |
@@ -157,6 +158,7 @@ Away, you rolling river
 | `length` | Optional. Places notes along the song's timeline. |
 | `genius` | Optional. Links to the full lyrics. |
 | `[Verse 1]` | A label for part of the song. |
+| `(6 more lines)` | Lyrics you left out. Shows as that count with a dashed line after it. |
 | Several `==…==` lines in a row | Share the one note under them. |
 | `>` straight under the title | About the whole song. Shows as text before the lyrics or timeline. |
 | `>` under a time or a marked line | The note for it. Any note can run to several lines and paragraphs. |
@@ -167,7 +169,7 @@ A song with nothing under it says "No notes on this one. Just listen." If someth
 
 `LYRICS_MODE` in `src/config.ts` is set to `excerpt`. The page carries only the lines with a note and one line either side. The rest are counted ("6 more lines") and never reach the page.
 
-- **Paste only the part you are writing about.** The whole file goes to GitHub, hidden lines included.
+- **Paste only the part you are writing about.** The whole file goes to GitHub, hidden lines included. Write `(6 more lines)` in place of the rest.
 - **Go easy on notes in one song.** One on every second or third line would show all of its lyrics.
 
 ## Books and films

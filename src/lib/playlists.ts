@@ -5,7 +5,9 @@ import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-rem
 import { getCollection } from 'astro:content'
 import { markdownOptions } from '../markdown/options.mjs'
 import { monthYear, shortMonth, type Shelved } from './pieces'
-import { parsePlaylist, type Note, type Track } from './playlist'
+import { curl, parsePlaylist, type Note, type Track } from './playlist'
+
+export { curl }
 
 export type PlaylistEntry = Shelved & { data: Extract<Shelved['data'], { type: 'playlist' }> }
 
@@ -34,9 +36,6 @@ export const playlistName = (p: PlaylistEntry) => (p.data.title === 'Untitled' ?
 
 const processor = await createMarkdownProcessor({ ...markdownOptions, syntaxHighlight: false } as never)
 const source = (p: PlaylistEntry) => fs.readFileSync(p.filePath!, 'utf8')
-
-/** Titles and lyrics are plain text, so their apostrophes are curled here, as markdown does for the rest. */
-export const curl = (s: string) => s.replaceAll("'", '’')
 
 export type RenderedNote = Note & { html: string }
 export type RenderedTrack = Omit<Track, 'notes'> & { aboutHtml?: string; notes: RenderedNote[] }

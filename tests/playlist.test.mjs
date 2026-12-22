@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parsePlaylist, visibleRows } from '../src/lib/playlist.ts'
+import { curl, parsePlaylist, visibleRows } from '../src/lib/playlist.ts'
 
 const FILE = 'src/content/shelf/2026-11.md'
 const HEAD = '---\ntitle: X\n---\n' // three lines, so the body starts on line 4
@@ -179,6 +179,28 @@ test('excerpt keeps noted lines and one line either side, and counts the rest', 
 test('excerpt never hands over a hidden line', () => {
   const out = JSON.stringify(visibleRows(SONG, 'excerpt'))
   for (const hidden of ['one', 'five', 'six', 'seven', 'twelve']) assert.ok(!out.includes(`"${hidden}"`), hidden)
+})
+test('excerpt counts hidden lines either side of a gap together', () => {
+  const t = track('a\nb\n\nc\nd\n==e==\n> n\nf\ng\n\nh\ni\n==j==\n> n\n\n\nk\n\nl')
+  assert.deepEqual(lines(visibleRows(t, 'excerpt')), ['(3)', 'd', '=e', 'f', '(2)', 'i', '=j', 'k', '(1)'])
+})
+test('(6 more lines) stands in for lyrics left out of the file', () => {
+  const pasted = track('a\nb\n\nc\nd\n==e==\n> n\nf\ng\n\nh')
+  const written = track('(3 more lines)\nd\n==e==\n> n\nf\n(2 more lines)')
+  assert.deepEqual(visibleRows(written, 'excerpt'), visibleRows(pasted, 'excerpt'))
+  assert.deepEqual(lines(visibleRows(written, 'full')), ['(3)', 'd', '=e', 'f', '(2)'])
+})
+test('(6 more lines) adds up with hidden lines, and never joins lines across it', () => {
+  assert.deepEqual(lines(visibleRows(track('(1 more line)\n\na\n(2 more lines)\n==b==\n> n\n\n( 4 More Lines )\nc'), 'excerpt')), ['(4)', '=b', '(5)'])
+  assert.equal(track('(12 more lines)').view, 'sheet')
+  assert.equal(track('(so many more lines)').rows[0].kind, 'line')
+})
+test('error: (0 more lines)', () => {
+  fails('## A — B\n(0 more lines)', 5, /how many lines/)
+  fails('## A — B\n==x==\n(2 more lines)', 5, /no note/)
+})
+test('quotes and apostrophes are curled', () => {
+  assert.equal(curl(`"Musil" in my brain ("Musil" isn't)`), '“Musil” in my brain (“Musil” isn’t)')
 })
 test('excerpt with no notes shows no lyrics at all', () => {
   assert.deepEqual(visibleRows(track('[Verse]\nOne\n\nTwo'), 'excerpt'), [{ kind: 'more', count: 2 }])

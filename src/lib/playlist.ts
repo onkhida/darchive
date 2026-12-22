@@ -18,7 +18,8 @@ export type Row =
   /** A timed note written among the lyrics, with no line of its own. */
   | { kind: 'moment'; note: number }
   | { kind: 'break' }
-export type VisibleRow = Row | { kind: 'more'; count: number }
+  /** Lines left out of the file itself, written "(6 more lines)". */
+  | { kind: 'more'; count: number }
 
 export interface Track {
   /** Its place on the playlist, from 1. Titles can repeat, so nothing else identifies a song. */
@@ -177,6 +178,13 @@ export function parsePlaylist(source: string, file: string): Playlist {
     const label = /^\[([^\]]+)\]$/.exec(s)
     if (label) { addRow({ kind: 'section', text: label[1]!.trim() }); continue }
 
+    const more = /^\(\s*(\d+)\s+more\s+lines?\s*\)$/i.exec(s)
+    if (more) {
+      const count = Number(more[1]) || fail(line, 'Say how many lines are left out, like "(6 more lines)".')
+      addRow({ kind: 'more', count })
+      continue
+    }
+
     const end = /\s(@\s*\d[\d:.]*)$/.exec(s)
     if (end) {
       time(end[1]!, line)
@@ -188,26 +196,31 @@ export function parsePlaylist(source: string, file: string): Playlist {
 
   for (const t of tracks) {
     // Spacing at the end of a song, or labels around a timeline, mean nothing.
-    if (t.rows.some((r) => r.kind === 'line')) t.view = 'sheet'
+    if (t.rows.some((r) => r.kind === 'line' || r.kind === 'more')) t.view = 'sheet'
     else if (t.notes.length) t.view = 'timeline'
   }
   return { intro: lines.slice(0, first).join('\n').trim(), tracks }
 }
 
+/** Titles and lyrics are plain text, so their quotes are curled here, as markdown does for the rest. */
+export const curl = (s: string) =>
+  s.replace(/(^|[\s([{—-])"/g, '$1“').replaceAll('"', '”').replaceAll("'", '’')
+
 /** The rows that may go on the page. In excerpt mode, hidden lines are counted and dropped. */
-export function visibleRows(track: Track, mode: LyricsMode): VisibleRow[] {
+export function visibleRows(track: Track, mode: LyricsMode): Row[] {
   if (mode === 'full') return track.rows
-  const lyrics = track.rows.filter((r) => r.kind === 'line')
+  const lyrics = track.rows.filter((r) => r.kind === 'line' || r.kind === 'more')
   const keep = new Set<Row>()
   lyrics.forEach((r, i) => {
-    if (r.note) for (const near of [lyrics[i - 1], r, lyrics[i + 1]]) if (near) keep.add(near)
+    if (r.kind === 'line' && r.note) for (const near of [lyrics[i - 1], r, lyrics[i + 1]]) if (near?.kind === 'line') keep.add(near)
   })
 
-  const out: VisibleRow[] = []
+  const out: Row[] = []
   let hidden = 0
   const flush = () => { if (hidden) out.push({ kind: 'more', count: hidden }); hidden = 0 }
   track.rows.forEach((r, i) => {
     if (r.kind === 'line' && !keep.has(r)) { hidden++; return }
+    if (r.kind === 'more') { hidden += r.count; return }
     if (r.kind === 'section' || r.kind === 'break') {
       // Only worth showing when something under it shows, before the next label or gap.
       const from = r.kind === 'break' && track.rows[i + 1]?.kind === 'section' ? i + 2 : i + 1
@@ -216,6 +229,9 @@ export function visibleRows(track: Track, mode: LyricsMode): VisibleRow[] {
       const under = stop < 0 ? next : next.slice(0, stop)
       if (!under.some((x) => x.kind === 'moment' || keep.has(x))) return
       if (r.kind === 'break' && !out.length && !hidden) return
+      // A gap with hidden lines after it is part of the same "more lines" row.
+      const after = track.rows[i + 1]
+      if (r.kind === 'break' && (after?.kind === 'more' || after?.kind === 'line' && !keep.has(after))) return
     }
     flush()
     out.push(r)

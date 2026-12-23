@@ -194,7 +194,22 @@ To log something without writing about it, add it to `src/content/shelf.yaml`:
   finished: 2026-05-02
 ```
 
-Delete the `[]` on the last line of that file when adding the first entry, or the build fails.
+To write about it later, delete its entry there and make a file in `src/content/shelf`, such as `2026-05-02-arrival.md`. Its `date` is the day you finished it, which keeps its place on the Shelf:
+
+```yaml
+---
+title: Arrival
+type: film
+slug: arrival
+author: Denis Villeneuve
+year: 2016
+status: spark
+date: 2026-05-02
+summary: "One line."
+---
+```
+
+If that leaves `shelf.yaml` with no entries, put `[]` on its last line, or the build fails.
 
 ## Lately and share images
 

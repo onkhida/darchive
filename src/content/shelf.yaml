@@ -1,5 +1,5 @@
 # Books and films you've finished but not written about. They show as spines with no page.
-# Anything in src/content/shelf joins by itself. Delete the [] at the end when adding the first one. For example:
+# Anything in src/content/shelf joins by itself. If this list is ever empty, put [] at the end. For example:
 #
 # - id: arrival
 #   kind: film
@@ -8,4 +8,10 @@
 #   year: 2016
 #   finished: 2026-05-02
 #   rating: 5
-[]
+
+- id: ex-machina
+  kind: film
+  title: Ex Machina
+  by: Alex Garland
+  year: 2015
+  finished: 2026-12-23
